@@ -11,3 +11,12 @@ com/google/gson/Gson#DEFAULT_DATE_FORMAT
 # Methods to preserve
 com/google/gson/Gson#newBuilder()Lcom/google/gson/GsonBuilder;
 com/google/gson/GsonBuilder#create()Lcom/google/gson/Gson;
+
+# for classes
+org/jetbrains/annotations/ApiStatus$Internal
+
+# for fields
+com/google/gson/JsonNull#INSTANCE
+
+# for methods
+com/google/gson/Gson#newBuilder()Lcom/google/gson/GsonBuilder;

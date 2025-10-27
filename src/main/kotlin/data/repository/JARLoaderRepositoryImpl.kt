@@ -17,11 +17,16 @@ class JARLoaderRepositoryImpl : JARLoaderRepository {
         URLClassLoader(urls, javaClass.classLoader)
     }
 
-    private fun getAllDependencyJars(): List<File> {
-        val classPath = System.getProperty("java.class.path")
-        return classPath
+    private fun getAllDependencyJars(): List<File> = runCatching {
+        System.getProperty("java.class.path")
             .split(File.pathSeparator)
             .map { File(it) }
             .filter { it.exists() && it.extension == "jar" }
-    }
+    }.onFailure { error ->
+        println("[JAR-LOADER][ERROR] Failed to read classpath: ${error.message}")
+        error.printStackTrace()
+    }.onSuccess { jars ->
+        println("[JAR-LOADER] Found ${jars.size} JAR(s) on classpath")
+        jars.forEach { println(" - ${it.absolutePath}") }
+    }.getOrDefault(emptyList())
 }
