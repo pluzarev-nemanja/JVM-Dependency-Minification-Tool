@@ -7,7 +7,6 @@ import org.example.domain.repository.RulesReaderRepository
 import org.example.domain.util.RuleRegex.CLASS_REGEX
 import org.example.domain.util.RuleRegex.FIELD_REGEX
 import org.example.domain.util.RuleRegex.METHOD_REGEX
-import java.io.File
 
 class RulesReaderRepositoryImpl() : RulesReaderRepository {
 
