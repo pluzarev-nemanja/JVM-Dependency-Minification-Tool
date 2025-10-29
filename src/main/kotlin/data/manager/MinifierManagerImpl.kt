@@ -1,27 +1,35 @@
-package org.example.data.repository
+package org.example.data.manager
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.example.domain.manager.MinifierManager
 import org.example.domain.model.DeclarationSignature
+import org.example.domain.repository.DependencyCollectorRepository
 import org.example.domain.repository.JARLoaderRepository
-import org.example.domain.repository.MinifierRepository
 import org.example.domain.repository.RulesReaderRepository
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
-import org.objectweb.asm.tree.*
+import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.FieldNode
+import org.objectweb.asm.tree.InsnList
+import org.objectweb.asm.tree.InsnNode
+import org.objectweb.asm.tree.LdcInsnNode
+import org.objectweb.asm.tree.MethodNode
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.jar.JarEntry
+import java.util.jar.JarFile
 import java.util.jar.JarOutputStream
 
-class MinifierRepositoryImpl(
+class MinifierManagerImpl(
     private val jarLoaderRepository: JARLoaderRepository,
-    private val rulesReaderRepository: RulesReaderRepository
-) : MinifierRepository {
+    private val rulesReaderRepository: RulesReaderRepository,
+    private val dependencyCollectorRepository: DependencyCollectorRepository
+) : MinifierManager {
 
     override suspend fun createMinifiedJar(outputJar: File, rulesFileName: String): File? =
         withContext(Dispatchers.IO) {
@@ -60,9 +68,17 @@ class MinifierRepositoryImpl(
                 outputJar.parentFile?.mkdirs()
                 val parentPath = outputJar.parentFile?.toPath() ?: File(".").toPath()
                 val temp = Files.createTempFile(parentPath, "minified-", ".jar").toFile()
+                val expandedClasses = dependencyCollectorRepository.collectReachableClasses(classMap, allowedClasses)
+                println("[DependencyCollector] Expanded ${allowedClasses.size} → ${expandedClasses.size} reachable classes")
+
+                expandedClasses.forEach { cls ->
+                    if (cls !in allowedClasses) {
+                        println("  → [Dependency] $cls")
+                    }
+                }
                 val wrote = writeClassesToJar(
                     temp = temp,
-                    allowedClasses = allowedClasses,
+                    allowedClasses = expandedClasses,
                     classMap = classMap,
                     allowedFields = allowedFields,
                     allowedMethods = allowedMethods
@@ -153,7 +169,7 @@ class MinifierRepositoryImpl(
         val map = mutableMapOf<String, ClassNode>()
         jars.forEach { jarFile ->
             try {
-                java.util.jar.JarFile(jarFile).use { jf ->
+                JarFile(jarFile).use { jf ->
                     jf.entries().asSequence()
                         .filter { it.name.endsWith(".class") }
                         .forEach { entry ->
