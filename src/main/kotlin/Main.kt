@@ -1,19 +1,25 @@
 package org.example
 
+import kotlinx.coroutines.runBlocking
+import org.example.data.manager.MinifierManagerImpl
+import org.example.data.repository.DependencyCollectorRepositoryImpl
+import org.example.data.repository.JARLoaderRepositoryImpl
+import org.example.data.repository.RulesReaderRepositoryImpl
 import java.io.File
 
-//fun getAllDependencyJars(): List<File> {
-//    val classPath = System.getProperty("java.class.path")
-//    return classPath
-//        .split(File.pathSeparator)
-//        .map { File(it) }
-//        .filter { it.exists() && it.extension == "jar" }
-//}
-
-fun main() {
-//    val jars = getAllDependencyJars()
-//    println("Found ${jars.size} JARs:")
-//    jars.forEach { println(it.absolutePath) }
-
-
+fun main() = runBlocking {
+    val minifier = MinifierManagerImpl(
+        JARLoaderRepositoryImpl(),
+        RulesReaderRepositoryImpl(),
+        DependencyCollectorRepositoryImpl()
+    )
+    val result = minifier.createMinifiedJar(
+        File("build/minified-output.jar"),
+        "rules.txt"
+    )
+    result?.let {
+        println("✅ Minified JAR created: ${result.absolutePath}")
+    } ?: run {
+        println("❌ Minification failed")
+    }
 }
